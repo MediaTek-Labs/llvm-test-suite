@@ -11,17 +11,17 @@ int gettimeofday (struct timeval * restrict tp,  void * restrict tzvp)
   if (tp)
     {
       struct stat buf;
-      const char * const TMPFILE = "/tmp/pujo";
-      unlink(TMPFILE);
-      close(open(TMPFILE, O_CREAT|O_WRONLY|O_TRUNC, 0400));
-      if (stat(TMPFILE, &buf))
-        {
-          errno = ENOSYS;
-          return -1;
-        }
+      char TMPFILE[] = "/tmp/ttimeXXXXXX";
+      int fd;
 
-      tp->tv_sec = buf.st_atime + 2 * 60 * 60;
-      tp->tv_usec = 0;
+      if ((fd = mkstemp(TMPFILE)) != -1) {
+        if (fstat(fd, &buf))
+          return -1;
+        fclose(fd);
+        unlink(TMPFILE);
+      }
+      tp->tv_sec = buf.st_ctim.tv_sec;
+      tp->tv_usec = buf.st_ctim.tv_nsec / 1000;
     }
 
   if (tzvp)
